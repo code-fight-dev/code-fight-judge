@@ -201,6 +201,9 @@ the runtime, supervisor, descendants, tmpfs, and sandbox overhead. Missing
 measurements are `null`; sampled or current usage is not substituted for a peak.
 The submission peak is `null` if any executed test lacks a measurement.
 
+See [resource measurement design and pilot](docs/resource-measurements.md)
+for the comparison limits and a repeatable sandbox probe.
+
 When running the judge in Docker, provide Docker daemon access and share
 `JUDGE_WORKDIR` with the Docker host at the same absolute path. Mount the host's
 `/sys/fs/cgroup` at `/host/sys/fs/cgroup:ro` for memory accounting; a custom cgroup
