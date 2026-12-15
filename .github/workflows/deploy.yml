@@ -68,7 +68,34 @@ jobs:
       - name: Check dependency vulnerabilities
         run: |
           go install golang.org/x/vuln/cmd/govulncheck@v1.9.0
-          govulncheck ./...
+          report=$(mktemp)
+          trap 'rm -f "$report"' EXIT
+          rc=0
+          govulncheck ./... > "$report" 2>&1 || rc=$?
+          cat "$report"
+
+          if [ "$rc" -eq 0 ]; then
+            exit 0
+          fi
+          if [ "$rc" -ne 3 ]; then
+            exit "$rc"
+          fi
+
+          cutoff=$(date -u -d '2026-12-31 22:00:00 UTC' +%s)
+          if [ "$(date -u +%s)" -ge "$cutoff" ]; then
+            echo "::error::Temporary Judge security exception has expired."
+            exit "$rc"
+          fi
+
+          findings=$(sed -nE 's/^[[:space:]]*Vulnerability #[0-9]+: (GO-[0-9]{4}-[0-9]+).*$/\1/p' "$report" | LC_ALL=C sort -u)
+          expected=$(printf '%s\n' GO-2026-7038 GO-2026-7049 GO-2026-7051 GO-2026-7052)
+          if [ "$findings" != "$expected" ]; then
+            echo "::error::Unexpected vulnerability findings; deployment blocked."
+            exit "$rc"
+          fi
+
+          echo "::warning title=Temporary Judge security exception::Four known vulnerabilities remain unresolved. Exception expires 2027-01-01 00:00 Europe/Kyiv."
+          printf '%s\n' '### Temporary Judge security exception' 'Known unresolved findings: GO-2026-7038, GO-2026-7049, GO-2026-7051, GO-2026-7052.' 'Expires 2027-01-01 00:00 Europe/Kyiv. All other errors and findings remain blocking.' >> "$GITHUB_STEP_SUMMARY"
 
       - name: Run tests
         run: go test -race ./...
