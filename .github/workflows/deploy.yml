@@ -155,4 +155,4 @@ jobs:
           key: ${{ secrets.VPS_SSH_KEY }}
           script: |
             set -e
-            /opt/codefight/scripts/deploy.sh
+            /opt/codefight/scripts/deploy.sh judge ${{ github.sha }}
